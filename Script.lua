@@ -1,3 +1,5 @@
+-- Delta Roblox Executor GUI (Vietnamese) with ESP, Aimbot, and FOV
+
 local Delta = loadstring(game:HttpGet("https://api.roblox.com/asset/?id=117635551&version=1"))()
 
 local ScreenGui = Instance.new("ScreenGui")
@@ -6,14 +8,16 @@ local TextLabel = Instance.new("TextLabel")
 local ToggleButtonGui = Instance.new("TextButton")
 local ToggleButtonEsp = Instance.new("TextButton")
 local ToggleButtonAimbot = Instance.new("TextButton")
+local FovSlider = Instance.new("TextBox")
 
+-- Create the main Frame and its children
 ScreenGui.Parent = game.Players.LocalPlayer.PlayerGui
 ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
 Frame.Parent = ScreenGui
 Frame.BackgroundColor3 = Color3.new(0.105882, 0.105882, 0.105882)
 Frame.Position = UDim2.new(0.25, 0, 0.25, 0)
-Frame.Size = UDim2.new(0, 300, 0, 200)
+Frame.Size = UDim2.new(0, 300, 0, 250)
 Frame.Active = true
 Frame.Draggable = true
 Frame.Selectable = true
@@ -70,21 +74,56 @@ ToggleButtonAimbot.TextStrokeColor3 = Color3.new(0, 0, 0)
 ToggleButtonAimbot.TextStrokeTransparency = 0.5
 ToggleButtonAimbot.TextStrokeWidth = 2
 
+FovSlider.Parent = Frame
+FovSlider.Position = UDim2.new(0, 0, 0, 200)
+FovSlider.Size = UDim2.new(1, 0, 0, 50)
+FovSlider.Font = Enum.Font.SourceSans
+FovSlider.FontSize = " Heritage"
+FovSlider.TextColor3 = Color3.new(1, 1, 1)
+FovSlider.TextSize = 24
+FovSlider.Text = "FOV: 70"
+FovSlider.TextStrokeColor3 = Color3.new(0, 0, 0)
+FovSlider.TextStrokeTransparency = 0.5
+FovSlider.TextStrokeWidth = 2
+FovSlider.BackgroundTransparency = 1
+
 local espEnabled = false
 local aimbotEnabled = false
+local fov = 70
 
-local function toggleGui()
+-- Toggle GUI visibility
+ToggleButtonGui.MouseButton1Down:Connect(function()
     if Frame.Visible then
         Frame.Visible = false
     else
         Frame.Visible = true
     end
-end
+end)
 
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
+-- Toggle ESP on/off
+ToggleButtonEsp.MouseButton1Down:Connect(function()
+    espEnabled = not espEnabled
+    if espEnabled then
+        for _, player in ipairs(game:GetService("Players"):GetPlayers()) do
+            if player ~= game.Players.LocalPlayer and player.Character and player.Character:FindFirstChild("Humanoid") and player.Character.Humanoid.Health > 0 then
+                for _, part in ipairs(player.Character:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        addEsp(part)
+                    end
+                end
+            end
+        end
+    else
+        removeEsp()
+    end
+end)
 
--- ESP
+-- Toggle Aimbot on/off
+ToggleButtonAimbot.MouseButton1Down:Connect(function()
+    aimbotEnabled = not aimbotEnabled
+end)
+
+-- Add ESP to a part
 local espParts = {}
 
 local function addEsp(part)
@@ -111,49 +150,24 @@ local function addEsp(part)
     table.insert(espParts, {box, text})
 end
 
-local function removeEsp(part)
+-- Remove all ESP from the workspace
+local function removeEsp()
     for _, esp in ipairs(espParts) do
-        if esp[1].Adornee == part and esp[2].Adornee == part then
-            esp[1]:Destroy()
-            esp[2]:Destroy()
-            table.remove(espParts, esp)
-            break
-        end
+        esp[1]:Destroy()
+        esp[2]:Destroy()
     end
+    espParts = {}
 end
 
-local function toggleEsp()
-    espEnabled = not espEnabled
-    if espEnabled then
-        for _, player in ipairs(Players:GetPlayers()) do
-            if player ~= Players.LocalPlayer then
-                for _, part in ipairs(player.Character:GetDescendants()) do
-                    if part:IsA("BasePart") then
-                        addEsp(part)
-                    end
-                end
-            end
-        end
-    else
-        for _, esp in ipairs(espParts) do
-            esp[1]:Destroy()
-            esp[2]:Destroy()
-        end
-        espParts = {}
-    end
-end
-
--- Aimbot
-local aimPart = Players.LocalPlayer.Character.HumanoidRootPart
-
+-- Get the closest target for Aimbot
 local function getClosestTarget()
     local closestDistance = math.huge
     local closestTarget
 
-    for _, player in ipairs(Players:GetPlayers()) do
-        if player ~= Players.LocalPlayer and player.Character and player.Character:FindFirstChild("Humanoid") and player.Character.Humanoid.Health > 0 then
+    for _, player in ipairs(game:GetService("Players"):GetPlayers()) do
+        if player ~= game.Players.LocalPlayer and player.Character and player.Character:FindFirstChild("Humanoid") and player.Character.Humanoid.Health > 0 then
             local humanoidRootPart = player.Character.HumanoidRootPart
-            local distance = (aimPart.Position - humanoidRootPart.Position).Magnitude
+            local distance = (game.Players.LocalPlayer.Character.HumanoidRootPart.Position - humanoidRootPart.Position).Magnitude
 
             if distance < closestDistance then
                 closestDistance = distance
@@ -165,27 +179,29 @@ local function getClosestTarget()
     return closestTarget
 end
 
-local targetPart
-
-local function toggleAimbot()
-    aimbotEnabled = not aimbotEnabled
-    if aimbotEnabled then
-        targetPart = getClosestTarget()
+-- Update FOV when the slider's focus is lost
+FovSlider.FocusLost:Connect(function()
+    local newFov = tonumber(FovSlider.Text:match("%d+"))
+    if newFov then
+        fov = newFov
+        workspace.CurrentCamera.FieldOfView = fov
+        FovSlider.Text = "FOV: " .. fov
     else
-        targetPart = nil
+        FovSlider.Text = "FOV: 70"
+        workspace.CurrentCamera.FieldOfView = 70
     end
-end
+end)
 
-ToggleButtonGui.MouseButton1Down:Connect(toggleGui)
-ToggleButtonEsp.MouseButton1Down:Connect(toggleEsp)
-ToggleButtonAimbot.MouseButton1Down:Connect(toggleAimbot)
+-- Stepped loop for Aimbot
+game:GetService("RunService").Stepped:Connect(function()
+    if aimbotEnabled then
+        local targetPart = getClosestTarget()
+        if targetPart then
+            local aimVector = targetPart.Position - game.Players.LocalPlayer.Character.HumanoidRootPart.Position
+            local aimDirection = aimVector.Unit
+            local targetCFrame = CFrame.new(game.Players.LocalPlayer.Character.HumanoidRootPart.Position, game.Players.LocalPlayer.Character.HumanoidRootPart.Position + aimDirection)
 
-RunService.Stepped:Connect(function()
-    if aimbotEnabled and targetPart then
-        local aimVector = targetPart.Position - aimPart.Position
-        local aimDirection = aimVector.Unit
-        local targetCFrame = CFrame.new(aimPart.Position, aimPart.Position + aimDirection)
-
-        aimPart.CFrame = targetCFrame
+            game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = targetCFrame
+        end
     end
 end)
